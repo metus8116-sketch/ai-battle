@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>소닉 대결 · AI겜보이</title>
+  <style>
+    :root{color-scheme:dark;font-family:"Pretendard",system-ui,-apple-system,sans-serif;background:#0a1428;color:#f5f4e8}
+    *,*::before,*::after{box-sizing:border-box}
+    body{margin:0;min-width:300px}
+    main{height:100vh;height:100dvh;display:flex;flex-direction:column}
+    header{display:flex;align-items:center;gap:18px 25px;padding:13px clamp(12px,2.6vw,40px);flex-wrap:wrap;border-bottom:1px solid #334d70;background:#101f3e}
+    h1{font-size:clamp(16px,1.6vw,23px);line-height:1.2;margin:0;letter-spacing:-.05em;font-weight:820;white-space:nowrap}
+    h1 small{display:block;font-size:11px;font-weight:775;letter-spacing:.03em;color:#f1da66;margin-bottom:4px}
+    nav,.actions{display:flex;align-items:center;gap:6px}
+    button,a{font:inherit;font-size:14px;letter-spacing:-.03em;font-weight:690;color:#f5f4e8}
+    button{padding:9px 14px;background:transparent;border:1px solid #486687;border-radius:7px;cursor:pointer}
+    button:hover,a:hover{color:#ffe278;border-color:#d4c164}
+    button[aria-pressed=true]{color:#10203c;background:#ffe278;border-color:#ffe278}
+    :focus-visible{outline:3px solid #73dac7;outline-offset:3px}
+    .actions{margin-left:auto;gap:14px}
+    .actions button,.actions a{font-size:13px;font-weight:620}
+    button,a{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+    .actions a{text-decoration-thickness:1px;text-underline-offset:4px}
+    .play{position:relative;flex:1;min-height:0;background:#080f20}
+    .loading{display:none;position:absolute;inset:0;place-content:center;background:#0a1428;color:#f5f4e8;font-weight:650;pointer-events:none}
+    .play[aria-busy="true"] .loading{display:grid}
+    iframe{display:block;border:0;width:100%;height:100%;background:#080f20}
+    @media(max-width:740px){header{gap:9px 14px;padding:8px 12px}nav{order:3;flex-basis:100%}nav button{flex:1;padding:7px 9px}.actions{gap:9px}.actions button{padding:7px 9px}}
+    @media (orientation:landscape) and (max-height:550px){header{padding:3px 9px;gap:8px;flex-wrap:nowrap}h1{font-size:15px}h1 small{display:none}nav{order:0;flex-basis:auto}nav button,.actions button{padding:5px 9px}.actions{gap:8px}}
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1><small>AI겜보이</small>소닉 대결</h1>
+    <nav aria-label="플레이할 게임">
+      <button type="button" data-file="Astra.html" aria-pressed="true">아스트라 6.2</button>
+      <button type="button" data-file="Fable.html" aria-pressed="false">페이블 5.2</button>
+      <button type="button" data-file="Neon.html" aria-pressed="false">네온 4</button>
+    </nav>
+    <div class="actions"><button type="button" id="restart">다시 시작</button><a id="standalone" href="Astra.html" target="_blank" rel="noopener">게임만 열기</a></div>
+  </header>
+  <div class="play" aria-busy="true"><iframe id="game" title="아스트라 6.2 게임" allow="autoplay; fullscreen" allowfullscreen></iframe><div class="loading" role="status">게임 불러오는 중…</div></div>
+</main>
+<script>
+  const stage = document.querySelector('.play');
+  let game = document.querySelector('#game');
+  const models = [...document.querySelectorAll('nav button')];
+  const standalone = document.querySelector('#standalone');
+  let selected = models[0];
+  function launch(button) {
+    selected = button;
+    for (const choice of models) choice.setAttribute('aria-pressed', String(choice === selected));
+    standalone.href = selected.dataset.file;
+    stage.setAttribute('aria-busy', 'true');
+    const next = game.cloneNode(false);
+    next.title = selected.textContent + ' 게임';
+    next.inert = true;
+    next.addEventListener('load', () => {
+      if (next !== game) return;
+      stage.setAttribute('aria-busy', 'false');
+      next.inert = false;
+      next.contentWindow.focus();
+    }, {once:true});
+    next.src = selected.dataset.file;
+    game.replaceWith(next);
+    game = next;
+  }
+  for (const button of models) button.addEventListener('click', () => {
+    if (button !== selected) launch(button);
+    else if (!game.inert) game.contentWindow.focus();
+  });
+  document.querySelector('#restart').addEventListener('click', () => launch(selected));
+  launch(selected);
+</script>
+</body>
+</html>
